@@ -48,8 +48,8 @@ python3 setup/nzta/land_data.py --catalog <DATA_CATALOG_DEV> --profile <your CLI
 
 ## What is not in this repository
 
-- Presentations, diagrams, talk tracks and the walkthrough tooling. They describe one demo's
-  build history and personal accounts.
+- Talk tracks and the walkthrough tooling. The interactive workflow diagrams are in
+  `docs/workflows/` (`how-it-works.html`, `architecture-flows.html`, `architecture-document.html`).
 - Build output, virtual environments and rendered images.
 - Upstream Ontos sample data. It is left as it came from the Ontos project.
 

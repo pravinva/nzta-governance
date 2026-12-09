@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NZTA Data Products: Governance as Code on Databricks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#1B3139; --navy-2:#2C4A55; --lava:#FF3621; --lava-soft:#FDE3DF; --lava-dark:#B02A1F;
+    --ink:#0B1A21; --ink-2:#26363D; --ink-3:#3F4F57; --line:#C9D1D8; --bg:#F4F6F9;
+    --green:#00875F; --green-soft:#DDF2E7; --yellow:#FFAB00; --yellow-soft:#FFF1D1;
+    --ms:#0078D4; --ms-dark:#243A5E; --ms-soft:#E6F0FA; --ms-line:#9CC6EE;
+    --slate:#43525A;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#E4E8EE;font-family:"DM Sans",system-ui,sans-serif;color:var(--ink-2);-webkit-font-smoothing:antialiased;padding:24px 0}
+  body.single{padding:0;background:var(--bg)}
+  body.single .slide{display:none;margin:0;box-shadow:none}
+  body.single .slide.show{display:block}
+  .mono{font-family:"DM Mono",ui-monospace,monospace}
+
+  .slide{position:relative;width:1600px;height:900px;margin:0 auto 30px;background:var(--bg);overflow:hidden;box-shadow:0 6px 24px rgba(15,31,38,.12)}
+  .s-head{position:absolute;left:48px;right:48px;top:36px}
+  .eyebrow{display:inline-block;font-size:15px;font-weight:700;color:var(--navy);background:var(--lava-soft);padding:4px 13px;border-radius:999px;margin-bottom:12px;letter-spacing:.2px}
+  .s-head h1{font-size:46px;font-weight:800;letter-spacing:-.6px;color:var(--navy);line-height:1.1}
+  .s-head p{font-size:21px;color:var(--ink-2);margin-top:12px;max-width:1420px;line-height:1.4}
+  .s-foot{position:absolute;left:48px;right:48px;bottom:24px;display:flex;justify-content:space-between;align-items:flex-end;font-size:15px;font-weight:600;color:var(--ink-3)}
+  .wordmark{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px;color:var(--lava);letter-spacing:-.2px}
+
+  .body{position:absolute;left:48px;right:48px;top:266px;bottom:86px}
+  .cols{display:grid;gap:22px;height:100%}
+  .col{background:#fff;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+  .colh{padding:14px 20px;font-size:17px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .h-navy{background:var(--navy)} .h-lava{background:var(--lava)} .h-slate{background:var(--slate)} .h-ms{background:var(--ms)} .h-ms-dark{background:var(--ms-dark)} .h-green{background:#0B7A57} .h-amber{background:#8A5A00}
+  .colb{padding:16px;display:flex;flex-direction:column;gap:14px;flex:1;background:#FAFBFC}
+  .grid{display:grid;gap:22px;height:100%}
+
+  .card{background:#fff;border:1px solid #D9DEE4;border-radius:12px;padding:18px 22px;font-size:20px;line-height:1.45;color:var(--ink-2)}
+  .card h4{font-size:24px;font-weight:800;color:var(--ink);margin-bottom:8px;line-height:1.2;display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .card b,.card strong{color:var(--ink)}
+  .card.l-navy{border-left:6px solid var(--navy)} .card.l-lava{border-left:6px solid var(--lava)} .card.l-ms{border-left:6px solid var(--ms)} .card.l-green{border-left:6px solid var(--green)} .card.l-slate{border-left:6px solid var(--slate)} .card.l-yellow{border-left:6px solid var(--yellow)}
+  .card.hi{background:var(--lava-soft);border-color:#F3B9AF}
+  .card.ms{background:var(--ms-soft);border-color:var(--ms-line)}
+  .card.dark{background:var(--navy);border-color:var(--navy);color:#E6EEF1}
+  .card.dark h4{color:#fff}
+
+  .chip{display:inline-block;font:500 16px "DM Mono",monospace;padding:4px 10px;border-radius:7px;margin:4px 6px 0 0;background:#EEF1F4;color:var(--navy);border:1px solid #D0D8DE}
+  .chip.lava{background:var(--lava);color:#fff;border-color:var(--lava)}
+  .chip.navy{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .chip.ms{background:var(--ms-soft);color:var(--ms-dark);border-color:var(--ms-line)}
+  .tag{font:700 14px "DM Sans",sans-serif;padding:3px 10px;border-radius:6px;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+  .t-lava{background:var(--lava-soft);color:var(--lava-dark)} .t-ms{background:var(--ms-soft);color:var(--ms-dark)} .t-slate{background:#E6EAED;color:var(--slate)}
+  .ribbon{border-radius:12px;padding:16px 22px;font-size:22px;line-height:1.4;font-weight:600;display:flex;align-items:center;gap:14px}
+  .ribbon.navy{background:var(--navy);color:#fff}
+  .ribbon.amber{background:#FFF6E0;border:1px solid #E9C15E;color:#4A3300}
+  .ribbon.navy b{color:#FF8A78}
+
+  /* solution flow */
+  .flow{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;height:100%}
+  .step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;position:relative;display:flex;flex-direction:column;gap:10px}
+  .step .sh{display:flex;align-items:center;gap:10px;font-size:27px;font-weight:800;color:var(--navy)}
+  .step p{font-size:21px;color:var(--ink-2);line-height:1.42}
+  .step .who{margin-top:auto;font-size:14px;font-weight:800;color:var(--ink-3);text-transform:uppercase;letter-spacing:.4px;border-top:1px solid #E3E8ED;padding-top:10px}
+  .step:not(:last-child)::after{content:"";position:absolute;right:-14px;top:40px;border:9px solid transparent;border-left:12px solid var(--lava);z-index:2}
+  .step.ppl{border-top:6px solid var(--navy)} .step.ms{border-top:6px solid var(--ms)} .step.dbx{border-top:6px solid var(--lava)}
+  .num{width:38px;height:38px;border-radius:50%;background:var(--lava);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;flex:none}
+
+  /* tables */
+  table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:20px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  table.t th{background:var(--navy);color:#fff;text-align:left;padding:14px 22px;font-size:17px;text-transform:uppercase;letter-spacing:.5px}
+  table.t td{padding:14px 22px;border-top:1px solid #E3E8ED;color:var(--ink-2);vertical-align:middle;line-height:1.4}
+  table.t td:first-child{color:var(--ink);font-weight:700;width:44%}
+  table.t code{font:500 18px "DM Mono",monospace;color:var(--lava-dark)}
+
+  /* gates */
+  .gates{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr 40px 1fr;align-items:stretch}
+  .gate{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+  .gate .gl{font:800 22px "DM Mono",monospace;color:#fff;background:var(--navy);padding:4px 12px;border-radius:8px;align-self:flex-start}
+  .gate .gn{font-size:28px;font-weight:800;color:var(--ink)}
+  .gate p{font-size:20px;line-height:1.45;color:var(--ink-2)}
+  .gate.last .gl{background:var(--green)}
+  .garrow{display:flex;align-items:center;justify-content:center}
+
+  /* architecture (overview) */
+  .arch{display:grid;grid-template-columns:1fr 30px 1fr 30px 1fr 30px 1.2fr 30px 1fr;height:100%;align-items:stretch}
+  .arch .col .colb{gap:9px;padding:12px}
+  .arch .card{font-size:17px;padding:11px 14px;line-height:1.38}
+  .arch .card h4{font-size:20px;margin-bottom:3px}
+  .arrow{display:flex;align-items:center;justify-content:center}
+  .arrow svg{width:26px;height:40px}
+
+  /* databricks detail */
+  .dbx-detail{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:22px;height:100%}
+  .uc-panel{background:var(--navy);color:#E6EEF1;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px}
+  .uc-panel h4{font-size:26px;color:#fff;font-weight:800}
+  .uc-panel p{font-size:19px;line-height:1.45}
+  .layer{background:var(--navy-2);border-radius:10px;padding:14px 16px;font-size:18px;color:#E6EEF1;line-height:1.4}
+  .layer b{display:block;color:#fff;font-size:20px;margin-bottom:4px}
+
+  /* status */
+  .status-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;height:100%}
+  .tick{display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;font-size:17px;font-weight:800;flex:none;color:#fff;margin-top:1px}
+  .tick.ok{background:var(--green)} .tick.todo{background:#B07600} .tick.adm{background:var(--slate)}
+  .row{display:flex;gap:14px;align-items:flex-start;font-size:22px;color:var(--ink-2);line-height:1.42;padding:12px 0;border-bottom:1px solid #DDE3E9}
+  .row:last-child{border-bottom:none}
+  .row b{color:var(--ink)}
+
+  .slide.ado .card{font-size:18px;padding:11px 16px;line-height:1.38}
+  .slide.ado .card h4{font-size:21px;margin-bottom:4px}
+  .slide.roadmap .row{font-size:20px;padding:8px 0;line-height:1.36}
+  .slide.status .row{font-size:20px;padding:9px 0;line-height:1.36}
+
+  /* as-built markers */
+  .wa{display:inline-block;font:800 13px "DM Sans",sans-serif;background:var(--yellow-soft);color:#6B4A00;border:1px solid #E9C15E;border-radius:6px;padding:1px 8px;text-transform:uppercase;letter-spacing:.3px;vertical-align:middle}
+  .card.amber{background:#FFF6E0;border-color:#E9C15E;border-left:6px solid #B07600;color:#3A2A00}
+  .card.amber h4{color:#6B4A00}
+
+  /* personas */
+  .pgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;height:100%}
+  .pc{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .pc .ph{padding:14px 16px;color:#fff}
+  .pc.human .ph{background:var(--navy)} .pc.machine .ph{background:var(--ms-dark)} .pc.place .ph{background:var(--lava)}
+  .pc .pk{font:800 12px "DM Sans",sans-serif;text-transform:uppercase;letter-spacing:.6px;opacity:.85}
+  .pc .pn{font-size:24px;font-weight:800;line-height:1.15;margin-top:6px}
+  .pc .pb{padding:16px 18px;font-size:21px;line-height:1.42;color:var(--ink-2);flex:1}
+  .pc .pnow{background:#FFF6E0;border-top:1px solid #E9C15E;padding:12px 16px;font-size:17px;line-height:1.35;color:#3A2A00;min-height:96px}
+  .pc .pnow b{color:#6B4A00}
+
+  /* lifecycle at a glance */
+  .lc{display:grid;grid-template-columns:repeat(7,1fr);gap:14px;height:100%}
+  .lcs{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;position:relative;border-top:6px solid var(--navy)}
+  .lcs:not(:last-child)::after{content:"";position:absolute;right:-13px;top:34px;border:8px solid transparent;border-left:11px solid var(--lava);z-index:2}
+  .lcs .lt{font-size:25px;font-weight:800;color:var(--navy);display:flex;align-items:center;gap:9px}
+  .lcs .stc{font:600 15px "DM Mono",monospace;background:#EEF1F4;border:1px solid #D0D8DE;color:var(--navy);border-radius:7px;padding:3px 8px;align-self:flex-start}
+  .lcs .stc.go{background:var(--green);color:#fff;border-color:var(--green)}
+  .lcs .stc.end{background:var(--slate);color:#fff;border-color:var(--slate)}
+  .lcs p{font-size:21px;line-height:1.42;color:var(--ink-2)}
+  .lcs .who{margin-top:auto;font-size:14px;font-weight:800;color:var(--ink-3);text-transform:uppercase;letter-spacing:.4px;border-top:1px solid #E3E8ED;padding-top:9px}
+  .lcs.wa-step{border-top-color:#B07600}
+
+  /* who does what */
+  table.wdw{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:18px;table-layout:fixed}
+  table.wdw th{background:var(--navy);color:#fff;padding:11px 10px;text-align:left;font-size:16px;vertical-align:top}
+  table.wdw th small{display:block;font:500 13px "DM Mono",monospace;color:#C9D3D6;margin-top:3px}
+  table.wdw td{border-top:1px solid #E3E8ED;padding:13px 12px;vertical-align:top;line-height:1.34;color:var(--ink-2)}
+  table.wdw td:first-child{font-weight:800;color:var(--ink);background:#FAFBFC}
+  table.wdw td:first-child small{display:block;font:500 12.5px "DM Mono",monospace;color:var(--ink-3);margin-top:2px}
+  table.wdw td.x{background:#F5F9FD}
+  table.wdw td.w{background:#FFF6E0;color:#3A2A00}
+
+  /* identity & access */
+  table.ia{width:100%;border-collapse:separate;border-spacing:0;font-size:18px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  table.ia th{background:var(--navy);color:#fff;text-align:left;padding:12px 18px;font-size:16px;text-transform:uppercase;letter-spacing:.5px}
+  table.ia td{padding:10px 18px;border-top:1px solid #E3E8ED;vertical-align:top;line-height:1.36}
+  table.ia td:first-child{font-weight:800;color:var(--ink);width:17%}
+  table.ia td.now{background:#FFF6E0;color:#3A2A00}
+  table.ia td.ok{background:var(--green-soft)}
+  table.ia code{font:500 16px "DM Mono",monospace;color:var(--lava-dark)}
+
+  /* deck navigation (screen only) */
+  .deck-nav{max-width:1600px;margin:0 auto 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .deck-nav button,.deck-nav select{font:700 15px "DM Sans",sans-serif;color:var(--navy);background:#fff;border:1px solid #C9D1D8;border-radius:10px;padding:9px 14px;cursor:pointer}
+  .deck-nav select{min-width:420px}
+  .deck-nav button:hover{border-color:var(--navy)}
+  .deck-nav #pos{font-size:15px;color:var(--ink-3);font-weight:600;margin-left:6px}
+  .deck-wrap{width:1600px;margin:0 auto}
+  body.single .deck-nav{padding:10px 16px}
+</style>
+</head>
+<body>
+<style>
+  .gas-head{max-width:1600px;margin:0 auto 6px;padding:0 4px;display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+  .gas-head h2{font-size:26px;font-weight:800;color:#1B3139;letter-spacing:-.3px}
+  .gas-head p{font-size:16px;color:#3F4F57;margin-top:4px}
+  .btn-flow{text-decoration:none;background:#FFF1EE;border:1.5px solid #FF3621;color:#B02A1F;border-radius:999px;padding:9px 18px;font:700 15px "DM Sans",sans-serif;white-space:nowrap}
+  .btn-flow:hover{background:#FF3621;color:#fff}
+  .live-bar{max-width:1600px;margin:0 auto 14px;padding:0 4px}
+  .live-lbl{font:700 13px "DM Sans",sans-serif;color:#3F4F57;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+  .live-links{display:flex;gap:8px;flex-wrap:wrap}
+  a.ltab{text-decoration:none;border:1px solid #C9D1D8;background:#fff;color:#1B3139;border-radius:999px;padding:7px 14px;font:600 14px "DM Sans",sans-serif;display:inline-flex;align-items:center;gap:7px}
+  a.ltab:hover{border-color:#1B3139}
+  a.ltab.ms{border-color:#9CC6EE;background:#F3F8FD;color:#243A5E}
+  a.ltab.dbx{border-color:#F3C8C1;background:#FFF7F5;color:#B02A1F}
+  a.ltab .ext{font:500 12px "DM Mono",monospace;opacity:.7}
+</style>
+<div class="gas-head">
+  <div>
+    <h2>NZTA Governance as Code: Architecture Strategy</h2>
+    <p>Data products on the Data Intelligence Platform. As-built architecture (Nov 2026), personas and data product lifecycle.</p>
+  </div>
+  <div><a class="btn-flow" id="linkFlow" href="#" target="_blank" rel="noopener">🎬 Open Animated Flows ↗</a></div>
+</div>
+<div class="live-bar">
+  <div class="live-lbl">Open live systems</div>
+  <div class="live-links" id="liveLinks"></div>
+</div>
+
+<div class="deck-nav" id="deckNav"></div>
+<div class="deck-wrap" id="deckWrap">
+
+<!-- ============================ BACKGROUND ============================ -->
+<section class="slide" id="s1" data-tab="Background">
+  <div class="s-head">
+    <span class="eyebrow">Enterprise Architecture</span>
+    <h1>NZTA Data Platform and Governance Architecture</h1>
+    <p>NZTA operates its Data Intelligence Platform on Azure Databricks, with Unity Catalog serving as the single governance layer. Business domains will publish and govern data products against mandatory launch standards.</p>
+  </div>
+  <div class="body">
+    <div class="cols" style="grid-template-columns:1fr 1fr">
+      <div class="col">
+        <div class="colh h-navy">Platform Foundation</div>
+        <div class="colb">
+          <div class="card l-navy"><h4>Unified Governance Layer</h4>Azure Databricks with Unity Catalog will govern all data products, schemas, lineage, and access policies enterprise-wide.</div>
+          <div class="card l-navy"><h4>Governed Data Products</h4>Business domains will own data products, register metadata in Unity Catalog, and verify launch standards.</div>
+          <div class="card l-navy"><h4>Three-Tier Architecture</h4>Products will mature systematically from source-aligned data up to certified end-user interfaces.<br>
+            <span class="chip navy">Foundational · fdp_</span><span class="chip navy">Integrated · idp_</span><span class="chip navy">End User · eup_</span></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="colh h-lava">Scope &amp; Deliverables</div>
+        <div class="colb">
+          <div class="card l-lava"><h4>Seven Reference Products Across Six Domains</h4>
+            <span class="chip">Vehicle</span><span class="chip">Citizen</span><span class="chip">Asset</span><span class="chip">Road Safety Performance</span><span class="chip">Network Planning</span><span class="chip">Asset Maintenance Reporting</span><span class="chip">Daily Network Operations view</span></div>
+          <div class="card l-lava"><h4>Target User Experience</h4>An interactive <b>Data Marketplace</b> (Ontos) lets consumers discover products and request access. Stewards sign off in Azure DevOps pull requests.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="s-foot"><span>1 · Background</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ PROBLEM ============================ -->
+<section class="slide" id="s2" data-tab="The Challenge">
+  <div class="s-head">
+    <span class="eyebrow">Operational Challenge</span>
+    <h1>Manual Governance Introduces Platform and Metadata Drift</h1>
+    <p>NZTA's standards require explicit ownership, data classification, and certified readiness. Manual processes allow operational drift between agreed specifications and live production tables.</p>
+  </div>
+  <div class="body">
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr">
+      <div class="card hi"><h4>Static Ownership Records</h4>Spreadsheets record owners and stewards, creating gaps between business accountability and catalog definitions.</div>
+      <div class="card hi"><h4>Uncoordinated Sign-Offs</h4>Approvals occur across email and meetings, creating fragmented audit histories detached from production deployments.</div>
+      <div class="card hi"><h4>Manual Catalog Maintenance</h4>Teams enter descriptions, tags, and classifications by hand, causing metadata drift over time.</div>
+      <div class="card hi"><h4>Duplicated Quality Rules</h4>Pipelines independently implement quality checks, leading to discrepancies with published contract standards.</div>
+      <div class="card hi"><h4>Cumulative Entitlements</h4>Manual permission requests obscure authorization history and complicate access reviews over time.</div>
+      <div class="card hi"><h4>Custom Platform Overhead</h4>Building custom steward consoles requires ongoing engineering investment for proprietary registries, UI, and workflows.</div>
+    </div>
+  </div>
+  <div class="s-foot"><span>2 · The Challenge</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ BUSINESS VALUE ============================ -->
+<section class="slide" id="s3" data-tab="Business Value">
+  <div class="s-head">
+    <span class="eyebrow">Business Value</span>
+    <h1>Automated Governance Accelerates Delivery Across Stakeholders</h1>
+    <p>Standardizing on governance as code will streamline operations, protect data trust, and provide self-service access across NZTA.</p>
+  </div>
+  <div class="body" style="display:flex;flex-direction:column;gap:26px">
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr 1fr;flex:1">
+      <div class="card l-slate" style="display:flex;flex-direction:column"><h4>Data Consumers</h4>Consumers will quickly locate certified data products with verified schemas, SLAs, and clear ownership.</div>
+      <div class="card l-slate" style="display:flex;flex-direction:column"><h4>Data Stewards</h4>Stewards will review contracts through pull requests and automate validation against launch criteria.</div>
+      <div class="card l-slate" style="display:flex;flex-direction:column"><h4>Platform Engineering</h4>Teams will automate CI/CD deployments and maintain reproducible environments across dev and prod.</div>
+      <div class="card l-slate" style="display:flex;flex-direction:column"><h4>Compliance &amp; Assurance</h4>Systems will generate continuous audit trails for every schema update, approval, and permission grant.</div>
+    </div>
+    <div class="ribbon amber" style="font-size:24px"><span style="font-weight:800">Architectural Objective:</span> Deliver an automated, self-service governance lifecycle natively on the Databricks platform.</div>
+  </div>
+  <div class="s-foot"><span>3 · Business Value</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ SOLUTION ============================ -->
+<section class="slide" id="s4" data-tab="The Solution">
+  <div class="s-head">
+    <span class="eyebrow">Target Solution</span>
+    <h1>Lakehouse Governance as Code: Contract-Driven Automation</h1>
+    <p>Producers will define data products in Git using open standards. Automated pipelines will validate requirements, record business sign-offs, and synchronize governance into Unity Catalog.</p>
+  </div>
+  <div class="body" style="display:flex;flex-direction:column;gap:26px">
+    <div class="flow" style="flex:1">
+      <div class="step ppl"><div class="sh"><span class="num">1</span>Describe</div><p>Producers specify schemas, quality rules, and ownership using ODCS 3.1 contracts and ODPS 1.0 definitions.</p><div class="who">Data Producer</div></div>
+      <div class="step ms"><div class="sh"><span class="num">2</span>Check</div><p>Azure DevOps pipelines automatically validate metadata, mandatory fields, and lifecycle gate criteria.</p><div class="who">Azure DevOps</div></div>
+      <div class="step ppl"><div class="sh"><span class="num">3</span>Sign</div><p>Designated data stewards review and approve pull requests to provide formal business authorization.</p><div class="who">Data Steward</div></div>
+      <div class="step dbx"><div class="sh"><span class="num">4</span>Build</div><p>Lakeflow pipelines build product tables, compiling contract assertions into data quality expectations.</p><div class="who">Lakeflow</div></div>
+      <div class="step dbx"><div class="sh"><span class="num">5</span>Publish</div><p>Pipelines set Unity Catalog comments, tags and table grants directly from the approved contract.</p><div class="who">Unity Catalog</div></div>
+      <div class="step dbx"><div class="sh"><span class="num">6</span>Discover</div><p>Ontos shows products in the NZTA marketplace. Consumers query prod views under Unity Catalog grants.</p><div class="who">Ontos Marketplace</div></div>
+    </div>
+    <div class="ribbon navy"><span><b>Security &amp; Integrity:</b> Pipelines deploy verified configurations using Microsoft Entra workload identity federation.</span></div>
+  </div>
+  <div class="s-foot"><span>4 · The Solution</span><span class="wordmark">databricks</span></div>
+</section>
+
+
+<!-- ============================ PERSONAS ============================ -->
+<section class="slide" id="s5" data-tab="Who Is Involved">
+  <div class="s-head">
+    <span class="eyebrow">Personas</span>
+    <h1>Who Is Involved: Four People, One Machine, One Place</h1>
+    <p><b>Git</b> decides, the <b>Steward</b> signs by approving the pull request, <b>Unity Catalog</b> enforces, <b>Ontos</b> displays.</p>
+  </div>
+  <div class="body">
+    <div class="pgrid">
+      <div class="pc human"><div class="ph"><div class="pk">Person</div><div class="pn">Producer / owner</div></div>
+        <div class="pb">Writes the contract, product and access file. Builds the Lakeflow bundle. Opens pull requests.</div>
+        <div class="pnow"><b>Today:</b> __OWNER_EMAIL__</div></div>
+      <div class="pc human"><div class="ph"><div class="pk">Person</div><div class="pn">Domain steward</div></div>
+        <div class="pb">Approves pull requests: that approval is the sign-off. Approves production deploys.</div>
+        <div class="pnow"><b>Today:</b> demo-user + ADO Project Administrators</div></div>
+      <div class="pc human"><div class="ph"><div class="pk">Person</div><div class="pn">Platform engineer</div></div>
+        <div class="pb">Owns the tooling, pipelines, agent VM, publisher identity and Ontos. Syncs Ontos.</div>
+        <div class="pnow"><b>Today:</b> demo-user; Ontos sync run locally</div></div>
+      <div class="pc human"><div class="ph"><div class="pk">Person</div><div class="pn">Consumer / analyst</div></div>
+        <div class="pb">Finds products in Ontos, reads the contract, queries prod views once granted.</div>
+        <div class="pnow"><b>Today:</b> SELECT granted directly to demo-user</div></div>
+      <div class="pc machine"><div class="ph"><div class="pk">Machine</div><div class="pn">Contract publisher</div></div>
+        <div class="pb"><span class="mono" style="font-size:15px">__PUBLISHER_IDENTITY__</span>. Runs every pipeline job; writes UC tags, comments, grants. Never approves.</div>
+        <div class="pnow"><b>Today:</b> cannot reach Ontos from CI</div></div>
+      <div class="pc place"><div class="ph"><div class="pk">Place</div><div class="pn">Ontos marketplace</div></div>
+        <div class="pb">Where people discover products, read contracts and request access. A display copy of git.</div>
+        <div class="pnow"><b>Today:</b> 3 products published</div></div>
+    </div>
+  </div>
+  <div class="s-foot"><span>5 · Who Is Involved</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ LIFECYCLE AT A GLANCE ============================ -->
+<section class="slide" id="s6" data-tab="Lifecycle at a Glance">
+  <div class="s-head">
+    <span class="eyebrow">Data Product Lifecycle</span>
+    <h1>The Life of a Data Product in Seven Steps</h1>
+    <p>Status lives in git and moves one step at a time: <span class="mono">draft → proposed → under_review → approved → active → deprecated → retired</span>.</p>
+  </div>
+  <div class="body">
+    <div class="lc">
+      <div class="lcs"><div class="lt"><span class="num">1</span>Write</div><span class="stc">draft</span><p>Contract, product and access file go into git.</p><div class="who">Producer</div></div>
+      <div class="lcs"><div class="lt"><span class="num">2</span>Propose</div><span class="stc">proposed</span><p>Pull request opens; contract-ci checks it automatically.</p><div class="who">Producer · pipeline</div></div>
+      <div class="lcs"><div class="lt"><span class="num">3</span>Sign</div><span class="stc">approved</span><p>Steward approves the pull request. That is the sign-off.</p><div class="who">Steward</div></div>
+      <div class="lcs wa-step"><div class="lt"><span class="num">4</span>Publish</div><span class="stc">approved</span><p>Merge: UC comments, tags and grants, dev then prod. Ontos synced (locally today).</p><div class="who">Publisher · platform</div></div>
+      <div class="lcs"><div class="lt"><span class="num">5</span>Ship</div><span class="stc go">active</span><p>Bundle deploys to dev, then to prod after approval.</p><div class="who">Producer · steward</div></div>
+      <div class="lcs"><div class="lt"><span class="num">6</span>Use</div><span class="stc go">active</span><p>Product is published in Ontos; consumers query prod views.</p><div class="who">Consumer</div></div>
+      <div class="lcs"><div class="lt"><span class="num">7</span>Retire</div><span class="stc end">deprecated</span><p>A pull request deprecates it, then retires it.</p><div class="who">Producer · steward</div></div>
+    </div>
+  </div>
+  <div class="s-foot"><span>6 · Lifecycle at a Glance</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ WHO DOES WHAT ============================ -->
+<section class="slide" id="s7" data-tab="Lifecycle: Who Does What">
+  <div class="s-head">
+    <span class="eyebrow">Data Product Lifecycle · Swimlane</span>
+    <h1>Who Does What at Each Step</h1>
+    <p>Read left to right. Blue is automation; amber is a current workaround. <span class="mono">under_review</span> is recorded by Ontos on the way to approved.</p>
+  </div>
+  <div class="body" style="top:250px">
+    <table class="wdw">
+      <colgroup><col style="width:13%"><col span="7"></colgroup>
+      <tr><th></th><th>1 Write<small>draft</small></th><th>2 Propose<small>proposed · under_review</small></th><th>3 Sign<small>approved</small></th><th>4 Publish<small>approved</small></th><th>5 Ship<small>active</small></th><th>6 Use<small>active</small></th><th>7 Retire<small>deprecated · retired</small></th></tr>
+      <tr><td>Producer<small>demo-user</small></td><td>Writes contract, product, access file</td><td>Opens the PR</td><td></td><td></td><td>Merges the bundle; PR sets active</td><td></td><td>PR sets deprecated, then retired</td></tr>
+      <tr><td>Steward<small>+ Project Admins</small></td><td></td><td></td><td>Approves the PR</td><td></td><td>Approves <span class="mono">&lt;product&gt;-prod</span></td><td></td><td>Approves the PR</td></tr>
+      <tr><td>Pipelines<small>publisher MI</small></td><td></td><td class="x">contract-ci lint, mandatory fields, products</td><td></td><td class="x">contract-publish: UC tags, comments, grants</td><td class="x">dp-*-deploy: dev → prod</td><td></td><td class="x">Status tag updated</td></tr>
+      <tr><td>Platform<small>demo-user</small></td><td></td><td></td><td></td><td class="w">Local Ontos sync (user OAuth)</td><td></td><td class="w">Publishes in Ontos; output ports</td><td></td></tr>
+      <tr><td>Ontos<small>__ONTOS_APP_NAME__</small></td><td></td><td></td><td></td><td>Shows product and history</td><td></td><td>Search, contract, quality, owner</td><td>Shows deprecated</td></tr>
+      <tr><td>Consumer<small>demo-user</small></td><td></td><td></td><td></td><td></td><td></td><td>Finds it; queries prod view</td><td>Moves to replacement</td></tr>
+    </table>
+  </div>
+  <div class="s-foot"><span>7 · Lifecycle: Who Does What</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ STANDARDS ============================ -->
+<section class="slide" id="s8" data-tab="Standards Enforcement">
+  <div class="s-head">
+    <span class="eyebrow">Governance Architecture</span>
+    <h1>Automated Controls Enforce NZTA Standards Across the Lifecycle</h1>
+    <p>Pipeline validation and Unity Catalog policies will continuously guarantee adherence to NZTA data product standards.</p>
+  </div>
+  <div class="body">
+    <table class="t">
+      <tr><th>NZTA Governance Standard</th><th>Automated Platform Enforcement</th></tr>
+      <tr><td>Accountable business ownership</td><td><code>dpi check-mandatory</code> validates that every contract defines a Data Steward and Business Owner</td></tr>
+      <tr><td>Mandatory business authorization</td><td>Azure DevOps branch policies require reviewer sign-off on pull requests <span class="wa">as built: Project Administrators</span></td></tr>
+      <tr><td>Data quality compliance</td><td>Lakeflow expectations enforce contract assertions with automated data quality gates and quarantine rules</td></tr>
+      <tr><td>Catalog and schema synchronization</td><td>Publish steps validate live table definitions against approved contract schemas</td></tr>
+      <tr><td>Principle of least privilege</td><td>Publish makes UC grants match the access file and revokes the rest <span class="wa">as built: user principal</span></td></tr>
+      <tr><td>Classification and metadata tagging</td><td>Pipelines apply tags for tier, domain, lifecycle status and sensitivity <span class="wa">as built: plain tags</span></td></tr>
+    </table>
+  </div>
+  <div class="s-foot"><span>8 · Standards Enforcement</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ LIFECYCLE ============================ -->
+<section class="slide" id="s9" data-tab="Lifecycle Gates">
+  <div class="s-head">
+    <span class="eyebrow">Product Lifecycle · Gates</span>
+    <h1>What Must Be True at Each Lifecycle Gate</h1>
+    <p>The product sync walks a product one step at a time and stops when a gate is not met. Contract CI runs the same checks on the pull request.</p>
+  </div>
+  <div class="body" style="display:flex;flex-direction:column;gap:30px">
+    <div class="gates">
+      <div class="gate"><span class="gl">G1</span><span class="gn">Draft</span><p>Validates syntax, mandatory metadata fields, and repository structure.</p></div>
+      <div class="garrow"><svg width="30" height="36"><path d="M4 18h18" stroke="#FF3621" stroke-width="4"/><path d="M20 8l10 10-10 10z" fill="#FF3621"/></svg></div>
+      <div class="gate"><span class="gl">G2</span><span class="gn">Proposed</span><p>Ready for review. Passes through <span class="mono">under_review</span> in Ontos.</p></div>
+      <div class="garrow"><svg width="30" height="36"><path d="M4 18h18" stroke="#FF3621" stroke-width="4"/><path d="M20 8l10 10-10 10z" fill="#FF3621"/></svg></div>
+      <div class="gate"><span class="gl">G3</span><span class="gn">Approved</span><p>Every port contract is at least approved; Steward signed the PR.</p></div>
+      <div class="garrow"><svg width="30" height="36"><path d="M4 18h18" stroke="#FF3621" stroke-width="4"/><path d="M20 8l10 10-10 10z" fill="#FF3621"/></svg></div>
+      <div class="gate last"><span class="gl">G4</span><span class="gn">Active</span><p>Every port contract is active and its objects exist in Unity Catalog.</p></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr;flex:1;max-height:230px">
+      <div class="card l-navy"><h4>Auditable Approvals</h4>Pull request reviews permanently log the identity, timestamp, and scope of business sign-offs.</div>
+      <div class="card l-navy"><h4>Token-Based Security</h4>Workload identity federation authenticates pipeline jobs via short-lived Entra ID tokens.</div>
+      <div class="card l-navy"><h4>Multi-Stage Promotion</h4>Dedicated environment gates ensure authorized sign-off before production deployments.</div>
+    </div>
+  </div>
+  <div class="s-foot"><span>9 · Lifecycle Gates</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ WHY ONTOS ============================ -->
+<section class="slide" id="s10" data-tab="Why Ontos">
+  <div class="s-head">
+    <span class="eyebrow">Marketplace Architecture</span>
+    <h1>Ontos Delivers Native Data Product Discovery and Consumer Workflows</h1>
+    <p>Deploying Ontos as a Databricks App will provide an enterprise marketplace aligned with NZTA's steward and consumer requirements.</p>
+  </div>
+  <div class="body" style="display:flex;flex-direction:column;gap:26px">
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr;flex:1">
+      <div class="col">
+        <div class="colh h-slate">Option A <span class="tag t-slate" style="background:#fff;color:var(--slate)">Custom Build</span></div>
+        <div class="colb"><div class="card" style="font-size:22px"><h4 style="font-size:26px">Custom Application</h4>Delivers customized UI, with ongoing ownership for proprietary registry persistence, maintenance, and platform upgrades.</div></div>
+      </div>
+      <div class="col">
+        <div class="colh h-slate">Option B <span class="tag t-slate" style="background:#fff;color:var(--slate)">Catalog Only</span></div>
+        <div class="colb"><div class="card" style="font-size:22px"><h4 style="font-size:26px">Unity Catalog Interface</h4>Provides enterprise catalog governance, schema management, and automated data lineage.</div></div>
+      </div>
+      <div class="col" style="border:2px solid var(--lava)">
+        <div class="colh h-lava">Option C <span class="tag" style="background:#fff;color:var(--lava-dark)">Recommended</span></div>
+        <div class="colb" style="background:#FFF5F3"><div class="card hi" style="font-size:22px"><h4 style="font-size:26px">Ontos on Databricks Apps</h4>Combines native ODCS/ODPS product discovery with Unity Catalog governance and automated workflow management.</div></div>
+      </div>
+    </div>
+    <div class="ribbon amber"><span><b>Strategic Alignment:</b> Ontos fulfills NZTA marketplace mock-ups while pipeline automation maintains authoritative catalog synchronization.</span></div>
+  </div>
+  <div class="s-foot"><span>10 · Why Ontos</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ WHAT ONTOS GIVES ============================ -->
+<section class="slide" id="s11" data-tab="Ontos Capabilities">
+  <div class="s-head">
+    <span class="eyebrow">App Capabilities</span>
+    <h1>Ontos Features: Marketplace Discovery and Governed Access</h1>
+    <p>Ontos v1.0.2 (<span class="mono">__ONTOS_APP_NAME__</span>) runs inside the workspace with Lakebase for state and NZTA theming. Today it holds 6 domains, 7 contracts, 7 products and ~393 UC assets; 3 products are published.</p>
+  </div>
+  <div class="body">
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr">
+      <div class="card l-lava"><h4>Interactive Marketplace</h4>Consumers will explore business domains, data products, and technical specifications through an NZTA-branded portal.</div>
+      <div class="card l-lava"><h4>Contract Visibility</h4>Teams will inspect schemas, data quality metrics, ownership records, and service-level objectives.</div>
+      <div class="card l-lava"><h4>Access Requests</h4>Consumers request access in Ontos. Grants themselves come from access files in git, applied by the publish pipeline.</div>
+      <div class="card l-lava"><h4>Lifecycle Status Tracking</h4>Dashboards will display product maturity from initial draft to certified active status.</div>
+      <div class="card amber"><h4>Registry Sync from Git <span class="wa">local today</span></h4><span class="mono">dpi</span> syncs domains, teams, contracts and products. Runs locally with user OAuth until the publisher SP can get a Databricks token.</div>
+      <div class="card l-lava"><h4>AI Search &amp; NZTA Branding</h4>LLM search on <span class="mono">databricks-claude-sonnet-4-6</span>; logos, colours and headers set in app.yaml.</div>
+    </div>
+  </div>
+  <div class="s-foot"><span>11 · Ontos Capabilities</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ BOUNDARIES ============================ -->
+<section class="slide" id="s12" data-tab="System Boundaries">
+  <div class="s-head">
+    <span class="eyebrow">Architectural Boundaries</span>
+    <h1>Clear Separation of Responsibilities Guarantees System Integrity</h1>
+    <p>A clear architectural separation ensures Git maintains definitions, Unity Catalog enforces security, and Ontos provides consumer discovery.</p>
+  </div>
+  <div class="body" style="display:flex;flex-direction:column;gap:26px">
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr;flex:1">
+      <div class="card l-navy" style="display:flex;flex-direction:column"><h4>Git: System of Record</h4>Git stores versioned ODCS contracts, product specifications, and formal Data Steward pull request sign-offs.</div>
+      <div class="card l-navy" style="display:flex;flex-direction:column"><h4>Unity Catalog: System of Enforcement</h4>Unity Catalog governs all table grants, row/column filters, tags, and data lineage.</div>
+      <div class="card l-navy" style="display:flex;flex-direction:column"><h4>Ontos: System of Engagement</h4>Ontos visualizes approved products, surfaces documentation, and orchestrates access approval workflows.</div>
+    </div>
+    <div class="ribbon navy"><span><b>High Availability:</b> Unity Catalog maintains authoritative data security and governance independently of consumer UI layers.</span></div>
+  </div>
+  <div class="s-foot"><span>12 · System Boundaries</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ WHY A SCAFFOLD ============================ -->
+<section class="slide" id="s13" data-tab="Governance Scaffold">
+  <div class="s-head">
+    <span class="eyebrow">Scaffold Architecture</span>
+    <h1>Lakehouse Governance Scaffold: Accelerated Implementation</h1>
+    <p>The governance scaffold integrates data contracts, CI/CD automation, Unity Catalog, and Ontos through tested and proven engineering patterns.</p>
+  </div>
+  <div class="body">
+    <div class="grid" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr">
+      <div class="card l-navy"><h4>Open Standard Framework</h4>Implements ODCS 3.1 contracts and ODPS 1.0 product specifications for cross-platform interoperability.</div>
+      <div class="card l-navy"><h4>Validated Tooling Suite</h4>Includes the <span class="mono">dpi</span> CLI utility to automate validation, Unity Catalog publishing, and Ontos synchronization.</div>
+      <div class="card l-navy"><h4>Declarative Configuration</h4>Governs tags, grant policies, and domain roles through <span class="mono">platform.yaml</span> and modular environment definitions.</div>
+      <div class="card l-navy"><h4>Enterprise Documentation</h4>Provides comprehensive architectural guides and reproducible templates under the Apache 2.0 license.</div>
+    </div>
+  </div>
+  <div class="s-foot"><span>13 · Governance Scaffold</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ WHY AZURE DEVOPS ============================ -->
+<section class="slide ado" id="s14" data-tab="Azure DevOps">
+  <div class="s-head">
+    <span class="eyebrow">CI/CD Integration</span>
+    <h1>Azure DevOps Unifies Policy, Identity, and Deployment Automation</h1>
+    <p>Pipelines leverage Microsoft Entra ID and Azure DevOps branch policies to automate governance within NZTA's enterprise environment.</p>
+  </div>
+  <div class="body">
+    <div class="cols" style="grid-template-columns:1fr 1fr">
+      <div class="col">
+        <div class="colh h-ms">Azure DevOps Capabilities</div>
+        <div class="colb" style="gap:10px">
+          <div class="card ms"><h4>Branch Policies</h4>Required reviewers on data-contracts and product repos. Build validation: contract-ci (data-contracts), dp-integration-ci (dp-integration).</div>
+          <div class="card ms"><h4>Production Approvals</h4>Each <span class="mono">&lt;product&gt;-prod</span> environment needs approval (user + Project Administrators).</div>
+          <div class="card ms"><h4>Workload Identity Federation</h4><span class="mono">__ADO_SERVICE_CONNECTION__</span> → MI <span class="mono">__PUBLISHER_IDENTITY__</span>. No stored secrets. Jobs run on the self-hosted agent <span class="mono">__ADO_AGENT_NAME__</span>.</div>
+          <div class="card ms"><h4>Reusable Pipeline Templates</h4>Centralized YAML templates in <span class="mono">dp-integration</span> standardize deployments across all data products.</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="colh h-ms-dark">Repository Structure</div>
+        <div class="colb" style="gap:10px">
+          <div class="card l-ms"><h4>data-contracts <span class="tag t-ms">Producers, stewards</span></h4>Houses contracts, access policies, product definitions, and domain registry.</div>
+          <div class="card l-ms"><h4>dp-integration <span class="tag t-ms">Platform</span></h4>Contains the <span class="mono">dpi</span> CLI, shared pipeline templates, and deployment scripts.</div>
+          <div class="card l-ms"><h4>dp-&lt;product&gt; × 7 <span class="tag t-ms">Product teams</span></h4>Modular repositories containing Lakeflow bundles and workflow definitions.</div>
+          <div class="card l-ms"><h4>Pipelines (11)</h4><span class="chip ms">contract-ci</span><span class="chip ms">contract-publish</span><span class="chip ms">dp-*-deploy × 7</span><span class="chip ms">ontos-smoke</span><span class="chip ms">dp-integration-ci</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="s-foot"><span>14 · Azure DevOps</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ ADAPTED ============================ -->
+<section class="slide" id="s15" data-tab="NZTA Customization">
+  <div class="s-head">
+    <span class="eyebrow">NZTA Customization</span>
+    <h1>Tailored Implementation for NZTA Governance Requirements</h1>
+    <p>The scaffold reflects NZTA's business domains, data tiers, enterprise security architecture, and Azure environment.</p>
+  </div>
+  <div class="body">
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr">
+      <div class="card l-lava"><h4>Six Business Domains</h4>Configured for vehicles, licensing, network, safety, planning, and operations domains across three tiers.</div>
+      <div class="card l-lava"><h4>NZTA Launch Standards</h4>Automated schema rules validate mandatory ownership, classification, and lifecycle fields.</div>
+      <div class="card l-lava"><h4>Azure DevOps Native</h4>Deployed with service connections, federated credentials, and environments in <span class="mono">__ADO_PROJECT__</span>.</div>
+      <div class="card l-lava"><h4>Secure Network Topology</h4>A self-hosted Azure VM agent with a dedicated static IP operates cleanly within Databricks IP allow lists.</div>
+      <div class="card l-lava"><h4>Branded Marketplace Experience</h4>Ontos delivers an NZTA-branded consumer experience while maintaining full upstream compatibility.</div>
+      <div class="card amber"><h4>No Account Admin: Workarounds</h4>UC grants go to the user principal; Ontos is synced locally. Same scaffold as TVNZ, scaled to 7 products.</div>
+    </div>
+  </div>
+  <div class="s-foot"><span>15 · NZTA Customization</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ TARGET ARCHITECTURE ============================ -->
+<section class="slide" id="s16" data-tab="As-Built Architecture">
+  <div class="s-head">
+    <span class="eyebrow">As-Built Architecture · Nov 2026</span>
+    <h1>NZTA Data Products: End-to-End Architecture As Deployed</h1>
+    <p>Contracts in Git, checked in Azure DevOps on a self-hosted agent, built by Lakeflow, secured by Unity Catalog, shown in Ontos. Amber marks today's workarounds.</p>
+  </div>
+  <div class="body">
+    <div class="arch">
+      <div class="col">
+        <div class="colh h-slate">People</div>
+        <div class="colb">
+          <div class="card l-navy"><h4>Producer</h4>Contracts and bundles.</div>
+          <div class="card l-navy"><h4>Steward</h4>Signs PRs, approves prod.</div>
+          <div class="card l-navy"><h4>Platform</h4>Tooling, VM, Ontos.</div>
+          <div class="card amber"><h4>As built</h4>All = demo-user + Project Admins.</div>
+        </div>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 26 40"><path d="M2 20h16" stroke="#1B3139" stroke-width="3"/><path d="M16 10l9 10-9 10z" fill="#1B3139"/></svg></div>
+      <div class="col" style="border-color:var(--ms-line)">
+        <div class="colh h-ms">Azure DevOps</div>
+        <div class="colb" style="background:#F5F9FD">
+          <div class="card ms"><h4>9 Repos</h4>data-contracts, dp-integration, dp-* × 7.</div>
+          <div class="card ms"><h4>contract-ci</h4>PR checks; + dp-integration-ci.</div>
+          <div class="card ms"><h4>dp-*-deploy × 7</h4>Dev, then approved prod.</div>
+          <div class="card ms"><h4>contract-publish</h4>UC tags, comments, grants. Ontos step skipped.</div>
+        </div>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 26 40"><path d="M2 20h16" stroke="#0078D4" stroke-width="3"/><path d="M16 10l9 10-9 10z" fill="#0078D4"/></svg></div>
+      <div class="col" style="border-color:var(--ms-line)">
+        <div class="colh h-ms">Microsoft Azure</div>
+        <div class="colb" style="background:#F5F9FD">
+          <div class="card dark"><h4>Agent VM</h4><span class="mono">__ADO_AGENT_NAME__</span><br>Static IP <b style="color:#fff"><agent-vm-ip></b></div>
+          <div class="card ms"><h4>Managed Identity</h4><span class="mono">__PUBLISHER_IDENTITY__</span></div>
+          <div class="card ms"><h4>Microsoft Entra ID</h4>Issues scoped Azure Databricks tokens.</div>
+        </div>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 26 40"><path d="M2 20h16" stroke="#FF3621" stroke-width="3"/><path d="M16 10l9 10-9 10z" fill="#FF3621"/></svg></div>
+      <div class="col" style="border:2px solid var(--lava)">
+        <div class="colh h-lava">Databricks <span style="font-weight:500;text-transform:none;font-size:15px" class="mono">field-eng-east</span></div>
+        <div class="colb" style="background:#FFFBFA">
+          <div class="card hi"><h4>IP Access List</h4>Allows <agent-vm-ip> only.</div>
+          <div class="card l-lava"><h4>Lakeflow &amp; SQL</h4>Builds and quality checks.</div>
+          <div class="card dark"><h4>Unity Catalog</h4>dev / prod. Grants to user <span class="wa">workaround</span></div>
+          <div class="card amber"><h4>Ontos <span class="mono" style="font-size:14px">__ONTOS_APP_NAME__</span></h4>Synced locally (user OAuth).</div>
+        </div>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 26 40"><path d="M2 20h16" stroke="#00875F" stroke-width="3"/><path d="M16 10l9 10-9 10z" fill="#00875F"/></svg></div>
+      <div class="col">
+        <div class="colh h-green">Consumers</div>
+        <div class="colb">
+          <div class="card l-green"><h4>Data Consumers</h4>Discover in Ontos.</div>
+          <div class="card l-green"><h4>BI Analysts</h4>Databricks SQL, AI/BI.</div>
+          <div class="card l-green"><h4>Genie Users</h4>Natural language.</div>
+          <div class="card l-green"><h4>Data Scientists</h4>Notebooks via UC.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="s-foot"><span>16 · As-Built Architecture</span><span class="wordmark">databricks</span></div>
+</section>
+
+
+<!-- ============================ IDENTITY & ACCESS ============================ -->
+<section class="slide" id="s17" data-tab="Identity &amp; Access (As Built)">
+  <div class="s-head">
+    <span class="eyebrow">Identity &amp; Access · As Built</span>
+    <h1>Designed vs Deployed: Identity and Access</h1>
+    <p>The flow is the same as the design. Where an account admin is needed, the deployment uses a clearly labelled workaround.</p>
+  </div>
+  <div class="body" style="top:236px">
+    <table class="ia">
+      <tr><th>Concern</th><th>Designed (scaffold)</th><th>Deployed today</th></tr>
+      <tr><td>Human roles</td><td>Per-domain account groups <code>dp-&lt;domain&gt;-producers / stewards / consumers</code></td><td class="now">One user, <b>__OWNER_EMAIL__</b>. Workspace-local groups exist, empty, unused for UC</td></tr>
+      <tr><td>UC grants</td><td>Access files grant SELECT to consumer groups</td><td class="now">Access files grant SELECT to the user principal</td></tr>
+      <tr><td>Steward sign-off</td><td>ADO steward group per product as required reviewer</td><td class="now">Required reviewers: user + Project Administrators</td></tr>
+      <tr><td>Prod approval</td><td><code>&lt;product&gt;-prod</code> environment check</td><td class="ok">Same: user + Project Administrators</td></tr>
+      <tr><td>Pipeline identity</td><td>MI with workload identity federation</td><td class="ok"><code>__PUBLISHER_IDENTITY__</code> via <code>__ADO_SERVICE_CONNECTION__</code>; workspace SP with UC + warehouse grants</td></tr>
+      <tr><td>CI → Ontos</td><td>contract-publish syncs Ontos as the publisher</td><td class="now">Skipped (<code>ontosRequired=false</code>): no account-level SP federation. Synced locally via <code>__DATABRICKS_PROFILE__</code></td></tr>
+      <tr><td>Network</td><td>Pipelines reach the workspace</td><td class="ok">Self-hosted agent <code>__ADO_AGENT_NAME__</code>, static IP <code><agent-vm-ip></code> on the IP access list</td></tr>
+    </table>
+  </div>
+  <div class="s-foot"><span>17 · Identity &amp; Access</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ DATABRICKS DETAIL ============================ -->
+<section class="slide" id="s18" data-tab="Inside Databricks">
+  <div class="s-head">
+    <span class="eyebrow">Databricks Architecture</span>
+    <h1>Integrated Compute, Governance, and Marketplace Services</h1>
+    <p>Lakeflow pipelines process products, Unity Catalog enforces data governance across three tiers, and Ontos serves consumer discovery.</p>
+  </div>
+  <div class="body">
+    <div class="dbx-detail">
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <div class="card hi"><h4>Network Perimeter</h4>IP access lists restrict automation ingress to the dedicated agent VM (<span class="mono"><agent-vm-ip>/32</span>).</div>
+        <div class="card l-lava"><h4>Lakeflow Processing</h4>Declarative pipelines transform source data into governed products with contract expectations.</div>
+        <div class="card l-lava"><h4>Validation Warehouse</h4>Shared Endpoint <span class="mono">__WAREHOUSE_ID__</span> runs contract quality tests and pipeline rules.</div>
+      </div>
+      <div class="uc-panel">
+        <h4>Unity Catalog: Multi-Environment Governance</h4>
+        <p>Governs <span class="mono">__DATA_CATALOG_DEV__</span> and <span class="mono">__DATA_CATALOG_PROD__</span>: comments, tags and grants from contracts. Grants go to <b style="color:#fff">__OWNER_EMAIL__</b> until account groups exist.</p>
+        <div class="layer"><b>Foundational · fdp_</b>vehicle · citizen · asset</div>
+        <div class="layer"><b>Integrated · idp_</b>road_safety_performance (← vehicle) · network_planning (← asset)</div>
+        <div class="layer"><b>End User · eup_</b>asset_maintenance (← asset) · daily_network_ops (← road_safety_performance)</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <div class="card l-lava" style="flex:1"><h4>Ontos <span class="mono" style="font-size:16px">__ONTOS_APP_NAME__</span> <span class="tag t-lava">App</span></h4>~393 UC assets imported. Vehicle, Asset and Asset Maintenance Reporting published, output ports on prod views. LLM search on <span class="mono">databricks-claude-sonnet-4-6</span>.</div>
+        <div class="card l-lava" style="flex:1"><h4>Lakebase Persistence</h4>Managed PostgreSQL database storing application configuration, access requests, and audit history.</div>
+      </div>
+    </div>
+  </div>
+  <div class="s-foot"><span>18 · Inside Databricks</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ DONE ============================ -->
+<section class="slide status" id="s19" data-tab="Implementation Status">
+  <div class="s-head">
+    <span class="eyebrow">Implementation Status</span>
+    <h1>What Is Live Today in field-eng-east</h1>
+    <p>The governance stack runs on Azure Databricks with synthetic NZTA data. Two items run with workarounds because there is no account admin.</p>
+  </div>
+  <div class="body">
+    <div class="status-grid">
+      <div class="col">
+        <div class="colh h-green">Data Platform &amp; Governance</div>
+        <div class="colb" style="padding:10px 26px;gap:0">
+          <div class="row"><span class="tick ok">✓</span><span><b>Catalogs Deployed:</b> <span class="mono">__DATA_CATALOG_DEV__</span> and <span class="mono">_prod</span> populated with synthetic source tables</span></div>
+          <div class="row"><span class="tick ok">✓</span><span><b>Seven Data Products:</b> Configured with ODCS contracts, access files, ODPS specifications, and Lakeflow bundles</span></div>
+          <div class="row"><span class="tick ok">✓</span><span><b>Ontos Populated:</b> domains, teams, contracts, products, ~393 UC assets; Vehicle, Asset, Asset Maintenance Reporting published with prod output ports</span></div>
+          <div class="row"><span class="tick todo">!</span><span><b>Grants &amp; Ontos Sync:</b> UC grants to the user principal; Ontos synced locally with user OAuth</span></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="colh h-green">DevOps &amp; Security Automation</div>
+        <div class="colb" style="padding:10px 26px;gap:0">
+          <div class="row"><span class="tick ok">✓</span><span><b>Publisher Identity Configured:</b> Managed identity with Entra workload identity federation and Unity Catalog privileges</span></div>
+          <div class="row"><span class="tick ok">✓</span><span><b>Dedicated Agent Infrastructure:</b> Ubuntu VM with static IP registered in workspace IP access lists</span></div>
+          <div class="row"><span class="tick ok">✓</span><span><b>Azure DevOps:</b> 9 repos, 11 pipelines (incl. ontos-smoke, dp-integration-ci), prod approvals</span></div>
+          <div class="row"><span class="tick ok">✓</span><span><b>Branch Policies:</b> required reviewers; contract-ci and dp-integration-ci as build validation</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="s-foot"><span>19 · Implementation Status</span><span class="wordmark">databricks</span></div>
+</section>
+
+<!-- ============================ NEXT ============================ -->
+<section class="slide roadmap" id="s20" data-tab="Roadmap &amp; Next Steps">
+  <div class="s-head">
+    <span class="eyebrow">Roadmap &amp; Next Steps</span>
+    <h1>Production Readiness Roadmap and Enterprise Configuration</h1>
+    <p>The engineering roadmap outlines upcoming deployment milestones alongside enterprise account administration requirements.</p>
+  </div>
+  <div class="body">
+    <div class="status-grid">
+      <div class="col">
+        <div class="colh" style="background:#8A5A00">Next Operational Milestones</div>
+        <div class="colb" style="padding:10px 26px;gap:0">
+          <div class="row"><span class="tick todo">→</span><span><b>Publish Remaining Products:</b> take Citizen, Road Safety, Network Planning and Daily Ops through approved → active</span></div>
+          <div class="row"><span class="tick todo">→</span><span><b>Move Ontos Sync into CI:</b> set <span class="mono">ontosRequired</span> true once the publisher SP can get a Databricks token</span></div>
+          <div class="row"><span class="tick todo">→</span><span><b>Swap User for Groups:</b> point access files and ADO reviewers at per-domain groups</span></div>
+          <div class="row"><span class="tick todo">→</span><span><b>Validate End-to-End Entitlement:</b> consumer request in Ontos → access-file PR → UC grant</span></div>
+          <div class="row"><span class="tick todo">→</span><span><b>Decommission Legacy Infrastructure:</b> Decommission the earlier prototype instance following final validation</span></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="colh h-slate">Enterprise Account Configurations</div>
+        <div class="colb" style="padding:10px 26px;gap:0">
+          <div class="row"><span class="tick adm">!</span><span><b>Account Groups:</b> create <span class="mono">dp-*-producers / stewards / consumers</span> (or sync from Entra)</span></div>
+          <div class="row"><span class="tick adm">!</span><span><b>SP Federation Policy:</b> let <span class="mono">__PUBLISHER_IDENTITY__</span> get a Databricks OAuth token for Ontos</span></div>
+          <div class="row"><span class="tick adm">!</span><span><b>Governed Tags:</b> free tag-policy quota; grant ASSIGN to the publisher identity</span></div>
+        </div>
+        <div style="padding:0 16px 16px"><div class="ribbon amber" style="font-size:19px;flex-direction:column;align-items:flex-start;gap:6px"><span style="font-weight:800">Production NZTA Deployment:</span>Deploy the validated scaffold into NZTA's dedicated Azure DevOps tenant and Databricks workspace with Entra ID SCIM synchronization.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="s-foot"><span>20 · Roadmap &amp; Next Steps</span><span class="wordmark">databricks</span></div>
+</section>
+
+</div>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var nav = document.getElementById('deckNav');
+  var cur = 'all';
+
+  function parseHash() {
+    var m = location.hash.match(/^#s(\d+)$/);
+    if (m && +m[1] >= 1 && +m[1] <= slides.length) return +m[1] - 1;
+    return 'all';
+  }
+
+  function show(v) {
+    cur = v;
+    if (v === 'all') {
+      document.body.classList.remove('single');
+      slides.forEach(function (s) { s.classList.remove('show'); });
+    } else {
+      document.body.classList.add('single');
+      slides.forEach(function (s, i) { s.classList.toggle('show', i === v); });
+    }
+    var pick = document.getElementById('pick');
+    if (pick) pick.value = String(v);
+    var pos = document.getElementById('pos');
+    if (pos) pos.textContent = v === 'all' ? slides.length + ' slides' : (v + 1) + ' / ' + slides.length;
+    try { history.replaceState(null, '', v === 'all' ? ' ' : '#s' + (v + 1)); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+
+  function step(d) {
+    var base = cur === 'all' ? (d > 0 ? -1 : slides.length) : cur;
+    var n = base + d;
+    if (n < 0) n = 0;
+    if (n > slides.length - 1) n = slides.length - 1;
+    show(n);
+  }
+
+  nav.innerHTML =
+    '<button id="prev" title="Previous (left arrow)">&lsaquo; Prev</button>' +
+    '<select id="pick"><option value="all">View all slides</option>' +
+    slides.map(function (s, i) { return '<option value="' + i + '">' + (i + 1) + '. ' + s.getAttribute('data-tab') + '</option>'; }).join('') +
+    '</select>' +
+    '<button id="next" title="Next (right arrow)">Next &rsaquo;</button><span id="pos"></span>';
+
+  document.getElementById('prev').onclick = function () { step(-1); };
+  document.getElementById('next').onclick = function () { step(1); };
+  document.getElementById('pick').onchange = function (e) {
+    var v = e.target.value; show(v === 'all' ? 'all' : +v);
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.tagName === 'SELECT') return;
+    if (e.key === 'ArrowRight') step(1);
+    else if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'a' || e.key === 'A') show('all');
+  });
+
+  function fitDeck() {
+    var wrap = document.getElementById('deckWrap');
+    var avail = window.innerWidth - 48;
+    var s = avail < 1600 ? Math.max(0.3, avail / 1600) : 1;
+    wrap.style.zoom = s < 1 ? String(s) : '';
+  }
+  window.addEventListener('resize', fitDeck);
+  fitDeck();
+
+  show(parseHash());
+  window.addEventListener('hashchange', function () { show(parseHash()); });
+})();
+</script>
+<script>
+(function () {
+  var H = "https:" + "/" + "/";
+  var TENANT = "__AZURE_TENANT_ID__";
+  var SUB = "3f2e4d32-8e8d-46d6-82bc-5bb8d962328b";
+  var RG = "__AZURE_RESOURCE_GROUP__";
+  var PORTAL = H + "portal.azure.com/#@" + TENANT;
+  var portal = function (p) { return PORTAL + "/resource/subscriptions/" + SUB + "/resourceGroups/" + RG + p; };
+  var ADO = H + "dev.azure.com/__ADO_ORG__/__ADO_PROJECT__";
+  var MS = '<svg width="13" height="13" viewBox="0 0 14 14"><rect width="6.5" height="6.5" fill="#F25022"/><rect x="7.5" width="6.5" height="6.5" fill="#7FBA00"/><rect y="7.5" width="6.5" height="6.5" fill="#00A4EF"/><rect x="7.5" y="7.5" width="6.5" height="6.5" fill="#FFB900"/></svg>';
+  var DBX = '<svg width="13" height="13" viewBox="0 0 40 40"><path d="M20 4 36 13 20 22 4 13Z" fill="#FF3621"/><path d="M4 19.5 20 28.5 36 19.5 36 24 20 33 4 24Z" fill="#FF3621"/></svg>';
+  var LINKS = [
+    { g: "dbx", l: "Ontos NZTA app",       h: H + "__ONTOS_HOST__" },
+    { g: "dbx", l: "Databricks workspace", h: H + "__WORKSPACE_HOST__" },
+    { g: "ms",  l: "Azure DevOps project", h: ADO },
+    { g: "ms",  l: "Pipelines",            h: ADO + "/_build" },
+    { g: "ms",  l: "Repos",                h: ADO + "/_git" },
+    { g: "ms",  l: "Azure resource group", h: portal("/overview") },
+    { g: "ms",  l: "Agent VM",             h: portal("/providers/Microsoft.Compute/virtualMachines/__ADO_AGENT_NAME__/overview") },
+    { g: "ms",  l: "Publisher identity",   h: portal("/providers/Microsoft.ManagedIdentity/userAssignedIdentities/__PUBLISHER_IDENTITY__/overview") }
+  ];
+  document.getElementById("liveLinks").innerHTML = LINKS.map(function (x) {
+    return '<a class="ltab ' + x.g + '" href="' + x.h + '" target="_blank" rel="noopener noreferrer">' + (x.g === "ms" ? MS : DBX) + x.l + '<span class="ext">↗</span></a>';
+  }).join("");
+  document.getElementById("linkFlow").href = "architecture-flows.html";
+})();
+</script>
+</body>
+</html>
