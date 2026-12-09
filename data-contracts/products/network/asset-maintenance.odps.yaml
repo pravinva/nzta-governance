@@ -1,0 +1,32 @@
+# Asset Maintenance Reporting data product (ODPS v1.0.0), End User layer. Registered in Ontos by the
+# publish pipeline (dpi sync-products), owned by the network domain team. Status active (G4).
+apiVersion: v1.0.0
+kind: DataProduct
+id: asset-maintenance
+name: Asset Maintenance Reporting
+version: 1.0.0
+status: active
+domain: network
+description:
+  purpose: Maintenance backlog, overdue work and year-to-date spend by region and contractor.
+  usage: Start with the Asset Maintenance Reporting port, __DATA_CATALOG_PROD__.asset_maintenance.eup_asset_maintenance.
+  limitations: Synthetic demo data. The financial year starts on 1 July.
+inputPorts:
+- name: asset
+  version: 1.0.0
+  contractId: asset
+- name: network-planning
+  version: 1.0.0
+  contractId: network-planning
+outputPorts:
+- name: Asset Maintenance Reporting
+  version: 1.0.0
+  contractId: asset-maintenance
+  description: One row per region and contractor, with the contract's rules applied in the pipeline.
+customProperties:
+- property: governanceTier
+  value: 2
+- property: productLayer
+  value: End User
+- property: certificationLevel
+  value: Silver

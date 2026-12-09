@@ -1,0 +1,19 @@
+# Access for the Daily Network Operations view contract. Applied by the publish pipeline after merge. This is the
+# full list of direct grants on the contract's objects: publish revokes anything else.
+contract: daily-network-ops
+grants:
+- principal: dp-operations-consumers
+  privileges:
+  - SELECT
+  objects:
+  - eup_daily_network_ops
+- principal: dp-operations-stewards
+  privileges:
+  - SELECT
+  objects:
+  - eup_daily_network_ops
+- principal: dp-nzta-analysts
+  privileges:
+  - SELECT
+  objects:
+  - eup_daily_network_ops

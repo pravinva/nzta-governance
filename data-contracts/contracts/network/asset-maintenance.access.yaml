@@ -1,0 +1,19 @@
+# Access for the Asset Maintenance Reporting contract. Applied by the publish pipeline after merge. This is the
+# full list of direct grants on the contract's objects: publish revokes anything else.
+contract: asset-maintenance
+grants:
+- principal: dp-network-consumers
+  privileges:
+  - SELECT
+  objects:
+  - eup_asset_maintenance
+- principal: dp-network-stewards
+  privileges:
+  - SELECT
+  objects:
+  - eup_asset_maintenance
+- principal: dp-nzta-analysts
+  privileges:
+  - SELECT
+  objects:
+  - eup_asset_maintenance

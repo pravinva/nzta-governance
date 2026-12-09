@@ -1,0 +1,32 @@
+resources:
+  schemas:
+    asset_maintenance_schema:
+      catalog_name: ${var.catalog}
+      name: asset_maintenance
+      comment: Asset Maintenance Reporting (End User) data product (bundle asset-maintenance). Metadata is applied by the publish pipeline.
+
+  pipelines:
+    asset_maintenance:
+      # Per target: a workspace allows each pipeline name once, and dev and prod may share one.
+      name: asset-maintenance-${bundle.target}
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.asset_maintenance_schema.name}
+      serverless: true
+      # contract_expectations.py and the contract sit here, copied in by the deploy.
+      root_path: ../src/pipeline
+      libraries:
+        - file:
+            path: ../src/pipeline/asset_maintenance.py
+      configuration:
+        contract_path: ${workspace.file_path}/src/pipeline/contracts/asset-maintenance.odcs.yaml
+        catalog: ${var.catalog}
+        source_schema: ${var.source_schema}
+
+  jobs:
+    build:
+      name: asset-maintenance-build-${bundle.target}
+      description: Refreshes the asset-maintenance pipeline.
+      tasks:
+        - task_key: refresh
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.asset_maintenance.id}

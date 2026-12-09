@@ -1,0 +1,28 @@
+# Daily Network Operations view data product (ODPS v1.0.0), End User layer. Registered in Ontos by the
+# publish pipeline (dpi sync-products), owned by the operations domain team. Status draft (G1).
+apiVersion: v1.0.0
+kind: DataProduct
+id: daily-network-ops
+name: Daily Network Operations view
+version: 1.0.0
+status: draft
+domain: operations
+description:
+  purpose: Today's state highway events (crashes, closures, roadworks, weather) with the corridor's safety risk
+    band.
+  usage: Start with the Daily Network Operations view port, __DATA_CATALOG_PROD__.daily_network_ops.eup_daily_network_ops.
+  limitations: Synthetic demo data shaped like TOC live events.
+inputPorts:
+- name: road-safety-performance
+  version: 1.0.0
+  contractId: road-safety-performance
+outputPorts:
+- name: Daily Network Operations view
+  version: 1.0.0
+  contractId: daily-network-ops
+  description: One row per network event, with the contract's rules applied in the pipeline.
+customProperties:
+- property: governanceTier
+  value: 2
+- property: productLayer
+  value: End User

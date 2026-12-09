@@ -1,0 +1,28 @@
+# Environment "prod": same Azure workspace as dev for this demo; separate catalog.
+variables:
+  serviceConnection: __ADO_SERVICE_CONNECTION__
+  serviceConnectionId: __ADO_SERVICE_CONNECTION_ID__
+  azureTenantId: __AZURE_TENANT_ID__   # DataBricksInc (field-eng)
+  agentPool: Default                     # self-hosted VM nzta-ado-agent in __AZURE_RESOURCE_GROUP__
+  vmImage: ubuntu-latest
+  pythonVersion: '3.12'
+
+  databricksHost: __WORKSPACE_HOST__
+  workspaceId: '__WORKSPACE_ID__'
+  warehouseId: __WAREHOUSE_ID__
+  contractServer: prod
+
+  ontosUrl: __ONTOS_URL__
+
+  databricksAccountId: <databricks account id>
+  azureResourceGroup: __AZURE_RESOURCE_GROUP__
+  adoOrganisation: __ADO_ORG__
+  adoProject: __ADO_PROJECT__
+  publisherIdentityName: __PUBLISHER_IDENTITY__
+  publisherClientId: __PUBLISHER_CLIENT_ID__
+  publisherCatalogs: __DATA_CATALOG_DEV__ __DATA_CATALOG_PROD__
+  publisherDeploysBundles: 'true'
+  ontosAppName: __ONTOS_APP_NAME__
+  ontosLakebaseProject: __ONTOS_APP_NAME__
+  ontosAppCatalog: __ONTOS_CATALOG__
+  demoCatalog: __DATA_CATALOG_PROD__

@@ -1,0 +1,19 @@
+# Access for the Vehicle contract. Applied by the publish pipeline after merge. This is the
+# full list of direct grants on the contract's objects: publish revokes anything else.
+contract: vehicle
+grants:
+- principal: dp-vehicles-consumers
+  privileges:
+  - SELECT
+  objects:
+  - fdp_vehicle
+- principal: dp-vehicles-stewards
+  privileges:
+  - SELECT
+  objects:
+  - fdp_vehicle
+- principal: dp-nzta-analysts
+  privileges:
+  - SELECT
+  objects:
+  - fdp_vehicle

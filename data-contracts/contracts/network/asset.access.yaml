@@ -1,0 +1,19 @@
+# Access for the Asset contract. Applied by the publish pipeline after merge. This is the
+# full list of direct grants on the contract's objects: publish revokes anything else.
+contract: asset
+grants:
+- principal: dp-network-consumers
+  privileges:
+  - SELECT
+  objects:
+  - fdp_asset
+- principal: dp-network-stewards
+  privileges:
+  - SELECT
+  objects:
+  - fdp_asset
+- principal: dp-nzta-analysts
+  privileges:
+  - SELECT
+  objects:
+  - fdp_asset

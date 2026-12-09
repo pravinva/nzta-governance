@@ -1,0 +1,14 @@
+# Access for the Network Planning contract. Applied by the publish pipeline after merge. This is the
+# full list of direct grants on the contract's objects: publish revokes anything else.
+contract: network-planning
+grants:
+- principal: dp-planning-consumers
+  privileges:
+  - SELECT
+  objects:
+  - idp_network_planning
+- principal: dp-planning-stewards
+  privileges:
+  - SELECT
+  objects:
+  - idp_network_planning

@@ -1,0 +1,23 @@
+# Citizen data product (ODPS v1.0.0), Foundational layer. Registered in Ontos by the
+# publish pipeline (dpi sync-products), owned by the licensing domain team. Status under_review (stewards review).
+apiVersion: v1.0.0
+kind: DataProduct
+id: citizen
+name: Citizen
+version: 1.0.0
+status: under_review
+domain: licensing
+description:
+  purpose: One row per driver licence holder, with licence class, stage and status, for licensing and safety analysis.
+  usage: Start with the Citizen port, __DATA_CATALOG_PROD__.citizen.fdp_citizen.
+  limitations: Synthetic demo data shaped like the Driver Licence Register. Year of birth only, never full date.
+outputPorts:
+- name: Citizen
+  version: 1.0.0
+  contractId: citizen
+  description: One row per licence holder, with the contract's rules applied in the pipeline.
+customProperties:
+- property: governanceTier
+  value: 2
+- property: productLayer
+  value: Foundational

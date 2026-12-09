@@ -1,0 +1,32 @@
+resources:
+  schemas:
+    network_planning_schema:
+      catalog_name: ${var.catalog}
+      name: network_planning
+      comment: Network Planning (Integrated) data product (bundle network-planning). Metadata is applied by the publish pipeline.
+
+  pipelines:
+    network_planning:
+      # Per target: a workspace allows each pipeline name once, and dev and prod may share one.
+      name: network-planning-${bundle.target}
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.network_planning_schema.name}
+      serverless: true
+      # contract_expectations.py and the contract sit here, copied in by the deploy.
+      root_path: ../src/pipeline
+      libraries:
+        - file:
+            path: ../src/pipeline/network_planning.py
+      configuration:
+        contract_path: ${workspace.file_path}/src/pipeline/contracts/network-planning.odcs.yaml
+        catalog: ${var.catalog}
+        source_schema: ${var.source_schema}
+
+  jobs:
+    build:
+      name: network-planning-build-${bundle.target}
+      description: Refreshes the network-planning pipeline.
+      tasks:
+        - task_key: refresh
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.network_planning.id}

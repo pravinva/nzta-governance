@@ -1,0 +1,78 @@
+# Publish after merge: the Steward's PR approval is the sign-off, so main is what gets applied.
+# Also runs when a data product's bundle deploy completes, so the metadata is applied to the
+# objects the deploy just built (G3 to G4).
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - contracts/**
+      - products/**
+      - domains/**
+pr: none
+
+resources:
+  repositories:
+    - repository: integration
+      type: git
+      name: __ADO_PROJECT__/dp-integration   # the project that holds dp-integration
+      ref: refs/heads/main
+  pipelines:
+    # One entry per data product bundle; source is the ADO pipeline name.
+    - pipeline: vehicle_deploy
+      source: dp-vehicle-deploy
+      project: __ADO_PROJECT__
+      trigger:
+        branches:
+          include:
+            - main
+    - pipeline: citizen_deploy
+      source: dp-citizen-deploy
+      project: __ADO_PROJECT__
+      trigger:
+        branches:
+          include:
+            - main
+    - pipeline: asset_deploy
+      source: dp-asset-deploy
+      project: __ADO_PROJECT__
+      trigger:
+        branches:
+          include:
+            - main
+    - pipeline: road_safety_performance_deploy
+      source: dp-road-safety-performance-deploy
+      project: __ADO_PROJECT__
+      trigger:
+        branches:
+          include:
+            - main
+    - pipeline: network_planning_deploy
+      source: dp-network-planning-deploy
+      project: __ADO_PROJECT__
+      trigger:
+        branches:
+          include:
+            - main
+    - pipeline: asset_maintenance_deploy
+      source: dp-asset-maintenance-deploy
+      project: __ADO_PROJECT__
+      trigger:
+        branches:
+          include:
+            - main
+    - pipeline: daily_network_ops_deploy
+      source: dp-daily-network-ops-deploy
+      project: __ADO_PROJECT__
+      trigger:
+        branches:
+          include:
+            - main
+
+extends:
+  template: templates/publish.yml@integration
+  parameters:
+    # config/environments/<name>.yml in dp-integration: hosts, ids, service connection.
+    environments: [dev, prod]
+    ontosEnvironment: prod

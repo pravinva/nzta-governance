@@ -1,0 +1,27 @@
+# Network Planning data product (ODPS v1.0.0), Integrated layer. Registered in Ontos by the
+# publish pipeline (dpi sync-products), owned by the planning domain team. Status under_review (stewards review).
+apiVersion: v1.0.0
+kind: DataProduct
+id: network-planning
+name: Network Planning
+version: 1.0.0
+status: under_review
+domain: planning
+description:
+  purpose: One row per corridor with demand (AADT), asset condition and planned NLTP spend, for investment planning.
+  usage: Start with the Network Planning port, __DATA_CATALOG_PROD__.network_planning.idp_network_planning.
+  limitations: Synthetic demo data. Planned spend is the current NLTP period only.
+inputPorts:
+- name: asset
+  version: 1.0.0
+  contractId: asset
+outputPorts:
+- name: Network Planning
+  version: 1.0.0
+  contractId: network-planning
+  description: One row per corridor, with the contract's rules applied in the pipeline.
+customProperties:
+- property: governanceTier
+  value: 2
+- property: productLayer
+  value: Integrated

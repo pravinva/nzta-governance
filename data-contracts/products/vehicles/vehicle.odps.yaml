@@ -1,0 +1,25 @@
+# Vehicle data product (ODPS v1.0.0), Foundational layer. Registered in Ontos by the
+# publish pipeline (dpi sync-products), owned by the vehicles domain team. Status active (G4).
+apiVersion: v1.0.0
+kind: DataProduct
+id: vehicle
+name: Vehicle
+version: 1.0.0
+status: active
+domain: vehicles
+description:
+  purpose: One row per vehicle on the Motor Vehicle Register, with its class, make, model and registration status.
+  usage: Start with the Vehicle port, __DATA_CATALOG_PROD__.vehicle.fdp_vehicle.
+  limitations: Synthetic demo data shaped like the Motor Vehicle Register.
+outputPorts:
+- name: Vehicle
+  version: 1.0.0
+  contractId: vehicle
+  description: One row per registered vehicle, with the contract's rules applied in the pipeline.
+customProperties:
+- property: governanceTier
+  value: 2
+- property: productLayer
+  value: Foundational
+- property: certificationLevel
+  value: Gold

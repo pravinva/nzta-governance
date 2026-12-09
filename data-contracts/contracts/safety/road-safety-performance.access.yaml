@@ -1,0 +1,19 @@
+# Access for the Road Safety Performance contract. Applied by the publish pipeline after merge. This is the
+# full list of direct grants on the contract's objects: publish revokes anything else.
+contract: road-safety-performance
+grants:
+- principal: dp-safety-consumers
+  privileges:
+  - SELECT
+  objects:
+  - idp_road_safety_performance
+- principal: dp-safety-stewards
+  privileges:
+  - SELECT
+  objects:
+  - idp_road_safety_performance
+- principal: dp-nzta-analysts
+  privileges:
+  - SELECT
+  objects:
+  - idp_road_safety_performance

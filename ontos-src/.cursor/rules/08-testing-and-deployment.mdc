@@ -1,0 +1,31 @@
+---
+name: Testing and Deployment
+priority: 65
+scope:
+  globs: ["**/*"]
+---
+
+### Testing and Deployment
+
+**Local development**
+
+- Backend (FastAPI/Uvicorn) runs on **port 8000**. Frontend (Vite) runs on **port 3000**.
+- Both servers run in dev mode with auto-reload. **NEVER restart server processes** — file changes auto-reload.
+- Backend logs: `/tmp/backend.log`. Frontend logs: `/tmp/frontend.log`. Read them as needed.
+- Always run Python snippets via `hatch -e dev run ...` to pick up the project's environment.
+- Input validation: Pydantic on the backend, Zod / `react-hook-form` on the frontend.
+
+**Testing**
+
+- Backend: `pytest` (tests under `src/backend/src/tests/` and top-level `e2e/`).
+- Frontend: Vitest + Testing Library (`src/frontend/tests/`, `src/frontend/src/**/*.test.ts(x)`).
+- E2E / UI verification via the **Playwright MCP**. Common tools:
+  - `mcp__playwright__browser_navigate` — open a page
+  - `mcp__playwright__browser_snapshot` — accessibility snapshot for assertions
+  - `mcp__playwright__browser_click`, `..._type`, `..._fill_form` — interact with the UI
+  - `mcp__playwright__browser_take_screenshot` — capture screenshots for debugging/docs
+  - Useful for end-to-end flows like create data product → assign permissions → verify access.
+
+**Deployment**
+
+- Deployed as a Databricks App via `databricks bundle deploy`. App config: `src/app.yaml`. Bundle config: `src/databricks.yaml`.

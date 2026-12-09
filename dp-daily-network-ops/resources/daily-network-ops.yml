@@ -1,0 +1,32 @@
+resources:
+  schemas:
+    daily_network_ops_schema:
+      catalog_name: ${var.catalog}
+      name: daily_network_ops
+      comment: Daily Network Operations view (End User) data product (bundle daily-network-ops). Metadata is applied by the publish pipeline.
+
+  pipelines:
+    daily_network_ops:
+      # Per target: a workspace allows each pipeline name once, and dev and prod may share one.
+      name: daily-network-ops-${bundle.target}
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.daily_network_ops_schema.name}
+      serverless: true
+      # contract_expectations.py and the contract sit here, copied in by the deploy.
+      root_path: ../src/pipeline
+      libraries:
+        - file:
+            path: ../src/pipeline/daily_network_ops.py
+      configuration:
+        contract_path: ${workspace.file_path}/src/pipeline/contracts/daily-network-ops.odcs.yaml
+        catalog: ${var.catalog}
+        source_schema: ${var.source_schema}
+
+  jobs:
+    build:
+      name: daily-network-ops-build-${bundle.target}
+      description: Refreshes the daily-network-ops pipeline.
+      tasks:
+        - task_key: refresh
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.daily_network_ops.id}

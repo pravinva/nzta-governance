@@ -1,0 +1,33 @@
+# Road Safety Performance data product (ODPS v1.0.0), Integrated layer. Registered in Ontos by the
+# publish pipeline (dpi sync-products), owned by the safety domain team. Status under_review (stewards review).
+apiVersion: v1.0.0
+kind: DataProduct
+id: road-safety-performance
+name: Road Safety Performance
+version: 1.0.0
+status: under_review
+domain: safety
+description:
+  purpose: Monthly crash outcomes and DSI rates per 100 million VKT for each state highway corridor.
+  usage: Start with the Road Safety Performance port, __DATA_CATALOG_PROD__.road_safety_performance.idp_road_safety_performance.
+  limitations: Synthetic demo data. VKT is estimated from AADT and corridor length.
+inputPorts:
+- name: vehicle
+  version: 1.0.0
+  contractId: vehicle
+- name: citizen
+  version: 1.0.0
+  contractId: citizen
+- name: asset
+  version: 1.0.0
+  contractId: asset
+outputPorts:
+- name: Road Safety Performance
+  version: 1.0.0
+  contractId: road-safety-performance
+  description: One row per corridor month, with the contract's rules applied in the pipeline.
+customProperties:
+- property: governanceTier
+  value: 2
+- property: productLayer
+  value: Integrated

@@ -1,0 +1,32 @@
+resources:
+  schemas:
+    citizen_schema:
+      catalog_name: ${var.catalog}
+      name: citizen
+      comment: Citizen (Foundational) data product (bundle citizen). Metadata is applied by the publish pipeline.
+
+  pipelines:
+    citizen:
+      # Per target: a workspace allows each pipeline name once, and dev and prod may share one.
+      name: citizen-${bundle.target}
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.citizen_schema.name}
+      serverless: true
+      # contract_expectations.py and the contract sit here, copied in by the deploy.
+      root_path: ../src/pipeline
+      libraries:
+        - file:
+            path: ../src/pipeline/citizen.py
+      configuration:
+        contract_path: ${workspace.file_path}/src/pipeline/contracts/citizen.odcs.yaml
+        catalog: ${var.catalog}
+        source_schema: ${var.source_schema}
+
+  jobs:
+    build:
+      name: citizen-build-${bundle.target}
+      description: Refreshes the citizen pipeline.
+      tasks:
+        - task_key: refresh
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.citizen.id}

@@ -1,0 +1,9 @@
+# Access for the Citizen contract. Applied by the publish pipeline after merge. This is the
+# full list of direct grants on the contract's objects: publish revokes anything else.
+contract: citizen
+grants:
+- principal: dp-licensing-stewards
+  privileges:
+  - SELECT
+  objects:
+  - fdp_citizen

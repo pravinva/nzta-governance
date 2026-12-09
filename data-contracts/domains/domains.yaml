@@ -1,0 +1,60 @@
+# Domain registry: the NZTA business domains. Every contract and data product names one.
+# The publish pipeline (dpi sync-domains) creates or updates each domain in Ontos and its owner
+# team, and adds the listed groups to the team. It only adds. A new domain also needs a value in
+# the dp_domain tag (config/platform.yaml) and the mandatory-field schema.
+# Changes need a platform owner's review (required reviewer on /domains).
+domains:
+- name: vehicles
+  description: Registered vehicles and the vehicle class reference list (Motor Vehicle Register).
+  team:
+    name: vehicles-domain
+    title: Vehicles domain team
+    groups:
+    - dp-vehicles-stewards
+    - dp-vehicles-producers
+    - dp-publishers
+- name: licensing
+  description: Driver licence holders and their licence classes and stages (Driver Licence Register).
+  team:
+    name: licensing-domain
+    title: Licensing domain team
+    groups:
+    - dp-licensing-stewards
+    - dp-licensing-producers
+    - dp-publishers
+- name: network
+  description: State highway assets, their condition, and the maintenance that keeps them serviceable.
+  team:
+    name: network-domain
+    title: Network assets domain team
+    groups:
+    - dp-network-stewards
+    - dp-network-producers
+    - dp-publishers
+- name: safety
+  description: Crash outcomes and road safety risk on the state highway network (Crash Analysis System).
+  team:
+    name: safety-domain
+    title: Safety domain team
+    groups:
+    - dp-safety-stewards
+    - dp-safety-producers
+    - dp-publishers
+- name: planning
+  description: Traffic demand, asset condition and investment for corridor planning (NLTP).
+  team:
+    name: planning-domain
+    title: Planning domain team
+    groups:
+    - dp-planning-stewards
+    - dp-planning-producers
+    - dp-publishers
+- name: operations
+  description: Live state highway events from the Transport Operations Centre.
+  team:
+    name: operations-domain
+    title: Operations domain team
+    groups:
+    - dp-operations-stewards
+    - dp-operations-producers
+    - dp-publishers

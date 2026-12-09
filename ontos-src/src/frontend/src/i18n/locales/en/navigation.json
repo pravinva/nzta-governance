@@ -1,0 +1,9 @@
+{
+  "home": "Home",
+  "groups": {
+    "discover": "Discover",
+    "build": "Build",
+    "govern": "Govern",
+    "deploy": "Deploy"
+  }
+}

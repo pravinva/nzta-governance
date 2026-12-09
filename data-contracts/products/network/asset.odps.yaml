@@ -1,0 +1,25 @@
+# Asset data product (ODPS v1.0.0), Foundational layer. Registered in Ontos by the
+# publish pipeline (dpi sync-products), owned by the network domain team. Status active (G4).
+apiVersion: v1.0.0
+kind: DataProduct
+id: asset
+name: Asset
+version: 1.0.0
+status: active
+domain: network
+description:
+  purpose: One row per state highway asset (pavement, bridge, culvert, wall, barrier, sign) with its latest condition.
+  usage: Start with the Asset port, __DATA_CATALOG_PROD__.asset.fdp_asset.
+  limitations: Synthetic demo data shaped like RAMM. Point locations only, in WGS84.
+outputPorts:
+- name: Asset
+  version: 1.0.0
+  contractId: asset
+  description: One row per network asset, with the contract's rules applied in the pipeline.
+customProperties:
+- property: governanceTier
+  value: 2
+- property: productLayer
+  value: Foundational
+- property: certificationLevel
+  value: Silver

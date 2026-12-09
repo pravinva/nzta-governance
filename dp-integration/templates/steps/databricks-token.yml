@@ -1,0 +1,96 @@
+# Exchange the ADO workload-identity federation token for an Entra access token for
+# Azure Databricks. Avoids relying on AzureCLI@2 succeeding at `az account set`, so the
+# publisher identity needs no Azure Reader role on the subscription.
+#
+# Sets secret pipeline variables DATABRICKS_TOKEN and DATACONTRACT_DATABRICKS_TOKEN.
+# Callers must pass serviceConnection / ids as parameters (compile-time), not rely on
+# ${{ variables.* }} resolution inside this nested steps template.
+parameters:
+  - name: serviceConnection
+    type: string
+  - name: serviceConnectionId
+    type: string
+  - name: publisherClientId
+    type: string
+  - name: azureTenantId
+    type: string
+  - name: azureDatabricksResource
+    type: string
+    default: 2ff814a6-3304-4ab8-85cb-cd0e6f879c1d
+
+steps:
+  # Reference the WIF service connection so the agent injects SYSTEM_OIDCREQUESTURI.
+  # AzureCLI then fails at `az account set` when the identity has no Azure role; ignored.
+  - task: AzureCLI@2
+    displayName: Bind WIF service connection (subscription optional)
+    continueOnError: true
+    inputs:
+      azureSubscription: ${{ parameters.serviceConnection }}
+      scriptType: bash
+      scriptLocation: inlineScript
+      addSpnToEnvironment: true
+      inlineScript: |
+        set -euo pipefail
+        echo "##vso[task.setvariable variable=ADO_FED_TOKEN;isSecret=true]${idToken}"
+        echo "WIF idToken captured from AzureCLI environment."
+
+  - bash: |
+      set -euo pipefail
+      CLIENT_ID='${{ parameters.publisherClientId }}'
+      TENANT_ID='${{ parameters.azureTenantId }}'
+      SC_ID='${{ parameters.serviceConnectionId }}'
+      RESOURCE='${{ parameters.azureDatabricksResource }}'
+      FED='$(ADO_FED_TOKEN)'
+      # Unset macros can linger as the literal '$(ADO_FED_TOKEN)'.
+      if [ -z "$FED" ] || [ "$FED" = '$(ADO_FED_TOKEN)' ]; then
+        FED=
+      fi
+
+      if [ -z "$FED" ]; then
+        if [ -z "${SYSTEM_ACCESSTOKEN:-}" ]; then
+          echo "##vso[task.logissue type=error]System.AccessToken missing"
+          exit 1
+        fi
+        OIDC_URI="${SYSTEM_OIDCREQUESTURI:-}"
+        if [ -z "$OIDC_URI" ]; then
+          OIDC_URI="${SYSTEM_COLLECTIONURI}${SYSTEM_TEAMPROJECTID}/_apis/distributedtask/hubs/Build/plans/${SYSTEM_PLANID}/jobs/${SYSTEM_JOBID}/oidctoken"
+        fi
+        echo "Requesting OIDC token via ${OIDC_URI}"
+        HTTP_BODY=$(mktemp)
+        HTTP_CODE=$(curl -sS -o "$HTTP_BODY" -w "%{http_code}" -X POST \
+          -H "Content-Type: application/json" \
+          -H "Authorization: Bearer ${SYSTEM_ACCESSTOKEN}" \
+          "${OIDC_URI}?api-version=7.1&serviceConnectionId=${SC_ID}" \
+          -d '{}')
+        if [ "$HTTP_CODE" != "200" ]; then
+          echo "##vso[task.logissue type=error]OIDC request failed HTTP ${HTTP_CODE}"
+          head -c 800 "$HTTP_BODY" || true
+          echo
+          exit 1
+        fi
+        FED=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["oidcToken"])' "$HTTP_BODY")
+      else
+        echo "Using federated token captured from AzureCLI bind step."
+      fi
+
+      RESP_BODY=$(mktemp)
+      HTTP_CODE=$(curl -sS -o "$RESP_BODY" -w "%{http_code}" -X POST \
+        "https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0/token" \
+        --data-urlencode "client_id=${CLIENT_ID}" \
+        --data-urlencode "scope=${RESOURCE}/.default" \
+        --data-urlencode "client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer" \
+        --data-urlencode "client_assertion=${FED}" \
+        --data-urlencode "grant_type=client_credentials")
+      if [ "$HTTP_CODE" != "200" ]; then
+        echo "##vso[task.logissue type=error]Entra token exchange failed HTTP ${HTTP_CODE}"
+        head -c 800 "$RESP_BODY" || true
+        echo
+        exit 1
+      fi
+      TOKEN=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); t=d.get("access_token"); assert t, d; print(t)' "$RESP_BODY")
+      echo "##vso[task.setvariable variable=DATABRICKS_TOKEN;isSecret=true]${TOKEN}"
+      echo "##vso[task.setvariable variable=DATACONTRACT_DATABRICKS_TOKEN;isSecret=true]${TOKEN}"
+      echo "Databricks Entra token acquired (no Azure subscription role required)."
+    displayName: Acquire Databricks token (WIF, no AzureCLI)
+    env:
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)

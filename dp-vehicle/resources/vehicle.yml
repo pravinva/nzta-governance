@@ -1,0 +1,32 @@
+resources:
+  schemas:
+    vehicle_schema:
+      catalog_name: ${var.catalog}
+      name: vehicle
+      comment: Vehicle (Foundational) data product (bundle vehicle). Metadata is applied by the publish pipeline.
+
+  pipelines:
+    vehicle:
+      # Per target: a workspace allows each pipeline name once, and dev and prod may share one.
+      name: vehicle-${bundle.target}
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.vehicle_schema.name}
+      serverless: true
+      # contract_expectations.py and the contract sit here, copied in by the deploy.
+      root_path: ../src/pipeline
+      libraries:
+        - file:
+            path: ../src/pipeline/vehicle.py
+      configuration:
+        contract_path: ${workspace.file_path}/src/pipeline/contracts/vehicle.odcs.yaml
+        catalog: ${var.catalog}
+        source_schema: ${var.source_schema}
+
+  jobs:
+    build:
+      name: vehicle-build-${bundle.target}
+      description: Refreshes the vehicle pipeline.
+      tasks:
+        - task_key: refresh
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.vehicle.id}

@@ -1,0 +1,32 @@
+resources:
+  schemas:
+    road_safety_performance_schema:
+      catalog_name: ${var.catalog}
+      name: road_safety_performance
+      comment: Road Safety Performance (Integrated) data product (bundle road-safety-performance). Metadata is applied by the publish pipeline.
+
+  pipelines:
+    road_safety_performance:
+      # Per target: a workspace allows each pipeline name once, and dev and prod may share one.
+      name: road-safety-performance-${bundle.target}
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.road_safety_performance_schema.name}
+      serverless: true
+      # contract_expectations.py and the contract sit here, copied in by the deploy.
+      root_path: ../src/pipeline
+      libraries:
+        - file:
+            path: ../src/pipeline/road_safety_performance.py
+      configuration:
+        contract_path: ${workspace.file_path}/src/pipeline/contracts/road-safety-performance.odcs.yaml
+        catalog: ${var.catalog}
+        source_schema: ${var.source_schema}
+
+  jobs:
+    build:
+      name: road-safety-performance-build-${bundle.target}
+      description: Refreshes the road-safety-performance pipeline.
+      tasks:
+        - task_key: refresh
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.road_safety_performance.id}
